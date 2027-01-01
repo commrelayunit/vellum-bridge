@@ -169,3 +169,30 @@ There's no automated end-to-end test harness here yet — verify against a
 running gateway with `curl` (see the two-round example in this repo's
 issue/PR history, or construct one from the OpenAI streaming chat-completions
 format) before trusting a change in production.
+
+## Troubleshooting: Codex rejects the model
+
+1. Compare the error in the original chat with a **new chat** using
+   `openclaw/default` and no document. Inspect the streamed reply, not just
+   HTTP 200. If only the original chat names an old model, the resumed
+   session may retain a model override even after a gateway restart.
+   Keep the old chat; test in a new one before changing global defaults.
+2. If the new chat requests the intended model but returns
+   `model_not_found`, check the account and the Codex client actually
+   launched by ACPX. Your standalone CLI may differ. On ACPX 2026.12.22,
+   a recognised `npx -y @agentclientprotocol/codex-acp@VERSION` command
+   can select the bundled adapter instead of the requested version.
+3. If affected, back up the gateway config. Install a compatible, pinned
+   adapter in a stable directory accessible to the gateway user. Verify
+   its entry point. For builds with a dist/index.js entry point, set
+   `plugins.entries.acpx.config.agents.codex.command` to a direct command:
+   `/path/to/node /path/to/node_modules/@agentclientprotocol/codex-acp/dist/index.js`.
+   This affects **all Codex agents using that ACPX setting**. Validate
+   the config. If reload is deferred, let active work finish or schedule
+   a gateway restart. Check the running adapter and client versions in a
+   fresh session. Restore the previous command if startup fails. Do not
+   edit generated wrappers.
+4. A usage-limit response is a separate account issue. Updating the
+   adapter does not switch accounts. For gateway-managed fallback, see
+   the native agent option above. Never post credentials, document
+   contents or unredacted process arguments in an issue.
