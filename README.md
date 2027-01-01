@@ -118,6 +118,19 @@ mode, session header, or tool-loop branch to implement. Use `openclaw/default`
 as the model to select the gateway default, or a model explicitly permitted by
 `plugins.entries.vellum-bridge.subagent.allowedModels`.
 
+By default, `openclaw/default` dispatches to the `main` agent without a model
+override. It does not copy an active chat's login. To use a different agent,
+set `plugins.entries.vellum-bridge.config.defaultAgentId` to an existing agent
+ID such as `editor`. Choose a native agent configured with the desired model
+and fallback profiles if the main agent uses a separate ACP login. The agent
+controls workspace and tool permissions; grant only the access needed.
+Changing agents starts a separate session namespace. Finish pending edits first.
+
+Codex ACP adapter versions are configured in the gateway, not this plugin.
+If the adapter cannot see a model available in the CLI, compare their client
+versions and catalogs. Test a fresh streamed reply, not just HTTP status.
+Updating an adapter does not enable account fallback by itself.
+
 The route requires standard OpenClaw gateway authentication (`auth:
 "gateway"`, `trusted-operator` scope) — send your gateway bearer token the
 same way you would for any other authenticated gateway API call:

@@ -163,3 +163,32 @@ test("a resumed tool_choice none request releases the parked run into final assi
   assert.equal(responseBySessionKey.has(sessionKey), false);
   assert.equal(trustedSessionKeys.has(sessionKey), false);
 });
+
+test("default routing uses only the configured agent and inherits its model", async () => {
+  for (const [configured, expected] of [[undefined, "main"], ["editor", "editor"]]) {
+    let route;
+    let run;
+    registerVellumRoutes({
+      pluginConfig: { defaultAgentId: configured },
+      registerHttpRoute(candidate) { route = candidate; },
+      logger: { info() {}, error() {} },
+      runtime: { subagent: {
+        async run(params) { run = params; return { runId: "routing" }; },
+        async waitForRun() { return { status: "ok" }; },
+        async getSessionMessages() { return { messages: [{ role: "assistant", content: "ok" }] }; },
+      } },
+    });
+    await route.handler(request({
+      model: "openclaw/default", agentId: "ignored",
+      messages: [{ role: "user", content: "hello" }],
+    }, "a:b"), mockResponse());
+    assert.match(run.sessionKey, new RegExp(`^agent:${expected}:vellum:hash-[a-f0-9]{64}$`));
+    assert.equal(run.model, undefined);
+  }
+});
+
+test("rejects malformed agent IDs before route registration", () => {
+  for (const defaultAgentId of ["", "other:session", "../agent", 1]) {
+    assert.throws(() => registerVellumRoutes({ pluginConfig: { defaultAgentId } }), /Invalid Vellum defaultAgentId/);
+  }
+});

@@ -2,10 +2,12 @@ import { definePluginEntry, buildJsonPluginConfigSchema } from "openclaw/plugin-
 import { registerVellumRoutes } from "./passthrough.js";
 import { registerEditDocumentTool } from "./edit-document-tool.js";
 
-// No plugin-specific config.* settings — model-override trust is granted via
+// Model-override trust is granted via
 // the separate plugins.entries.vellum-bridge.subagent.{allowModelOverride,allowedModels}
 // config (see registerVellumRoutes doc comment), not this schema.
-const configSchema = buildJsonPluginConfigSchema({ type: "object", additionalProperties: false, properties: {} });
+const configSchema = buildJsonPluginConfigSchema({ type: "object", additionalProperties: false, properties: {
+  defaultAgentId: { type: "string", pattern: "^[a-z0-9][a-z0-9_-]{0,63}$" },
+} });
 
 const plugin: ReturnType<typeof definePluginEntry> = definePluginEntry({
   id: "vellum-bridge",

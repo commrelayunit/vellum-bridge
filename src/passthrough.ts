@@ -228,6 +228,10 @@ async function lastAssistantMessageText(api: OpenClawPluginApi, sessionKey: stri
 }
 
 export function registerVellumRoutes(api: OpenClawPluginApi): void {
+  const defaultAgentId = api.pluginConfig?.defaultAgentId ?? "main";
+  if (typeof defaultAgentId !== "string" || !/^[a-z0-9][a-z0-9_-]{0,63}$/.test(defaultAgentId)) {
+    throw new Error("Invalid Vellum defaultAgentId");
+  }
   api.registerHttpRoute({
     path: ROUTE_PATH,
     // Model overrides on subagent.run are only authorized for gateway-authenticated
@@ -257,12 +261,16 @@ export function registerVellumRoutes(api: OpenClawPluginApi): void {
         lastMessage?.role === "tool" && lastMessage.tool_call_id
           ? sessionKeyForPendingToolResult(lastMessage.tool_call_id)
           : undefined;
+      const agentId = model === "openclaw/default" ? defaultAgentId : "main";
+      const suffix = suppliedSessionId && !/^[a-zA-Z0-9_-]{1,128}$/.test(suppliedSessionId)
+        ? "hash-" + createHash("sha256").update(suppliedSessionId).digest("hex")
+        : suppliedSessionId || randomUUID();
       const sessionKey =
         pendingSessionKey ??
         // Use the established custom-session shape.  In the current runtime,
         // the hyphenated form can create a session record without dispatching
         // its model turn; run-to-bridge binding handles policy identity below.
-        (suppliedSessionId ? `agent:main:vellum:${suppliedSessionId}` : `agent:main:vellum:${randomUUID()}`);
+        `agent:${agentId}:vellum:${suffix}`;
 
       api.logger.info(
         `[vellum-bridge] session source=${pendingSessionKey ? "tool-followup" : suppliedSessionId ? "header" : "generated"} fingerprint=${sessionFingerprint(sessionKey)}`,

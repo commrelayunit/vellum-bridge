@@ -6,7 +6,9 @@
   "configSchema": {
     "type": "object",
     "additionalProperties": false,
-    "properties": {}
+    "properties": {
+      "defaultAgentId": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$" }
+    }
   },
   "activation": {
     "onStartup": true
